@@ -42,6 +42,7 @@ public class Xbox360Controller extends AbstractXboxController {
             0x2dc8, // 8BitDo
             0x413d, // GameSir（old）、墨将彩虹
             0x3537, // GameSir
+            0x37d7, // Flydigi
     };
 
     public static boolean canClaimDevice(UsbDevice device) {
