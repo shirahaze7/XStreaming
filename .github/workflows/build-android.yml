@@ -2,6 +2,14 @@ name: Build Android
 
 on:
   workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag
+        required: true
+        default: v2.14.0-flydigi.1
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -47,3 +55,20 @@ jobs:
         with:
           name: xstreaming-prod-release
           path: android/app/build/outputs/apk/prod/release/*.apk
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > "$RUNNER_TEMP/release-notes.md" <<'EOF'
+          Fork of [Geocld/XStreaming](https://github.com/Geocld/XStreaming) with Flydigi USB controller support.
+
+          - Add the Flydigi vendor ID (`0x37d7`) to the supported USB Xbox 360-style controllers, so Flydigi controllers such as the Vader 5 Pro are recognized via USB OTG.
+          - Android prod release APK built by GitHub Actions. Note that this build is signed with a different key than the upstream release, so it cannot be installed over the official app. Uninstall the official app first.
+
+          Flydigi製コントローラー（Vader 5 Proなど）をUSB OTG接続で認識させるためのフォーク版です。署名が公式版と異なるため、公式版をアンインストールしてからインストールしてください。
+          EOF
+          gh release create "${{ inputs.tag }}" \
+            --title "${{ inputs.tag }}" \
+            --notes-file "$RUNNER_TEMP/release-notes.md" \
+            android/app/build/outputs/apk/prod/release/*.apk
