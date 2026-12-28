@@ -29,11 +29,11 @@ jobs:
       - name: Install dependencies
         run: |
           corepack enable
-          yarn install --no-immutable
+          YARN_CHECKSUM_BEHAVIOR=update yarn install --no-immutable
 
       - name: Install Android NDK
         run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;23.1.7779620" "platforms;android-34" "build-tools;34.0.0" > /dev/null
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;23.1.7779620" "platforms;android-34" "build-tools;34.0.0" "cmake;3.22.1" > /dev/null
 
       - name: Install Rust Android targets
         run: rustup target add aarch64-linux-android armv7-linux-androideabi
