@@ -405,6 +405,17 @@ public class GamepadManager extends ReactContextBaseJavaModule {
         ControllerSelection.setSelectedKey(reactContext, key);
     }
 
+    @ReactMethod
+    public void getUsbLog(Promise promise) {
+        promise.resolve(com.xstreaming.input.UsbLog.read(reactContext));
+    }
+
+    @ReactMethod
+    public void clearUsbLog(Promise promise) {
+        com.xstreaming.input.UsbLog.clear(reactContext);
+        promise.resolve(null);
+    }
+
     private int clampVibration(int value) {
         return Math.max(1, Math.min(255, value));
     }
