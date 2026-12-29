@@ -69,11 +69,19 @@
         android:exported="true">
         <intent-filter>
             <action android:name="android.intent.action.MAIN" />
-            <action android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED" />
             <category android:name="android.intent.category.LAUNCHER" />
             <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             <category android:name="android.intent.category.GAME" />
         </intent-filter>
+        <!-- Declaring a device filter is what makes Android offer the
+             "use by default for this USB device" checkbox, so the USB
+             permission can be granted persistently. -->
+        <intent-filter>
+            <action android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED" />
+        </intent-filter>
+        <meta-data
+            android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED"
+            android:resource="@xml/device_filter" />
       </activity>
     </application>
 </manifest>
