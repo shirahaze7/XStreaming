@@ -42,6 +42,13 @@ public class UsbDriverService extends Service implements UsbDriverListener {
     private UsbDriverStateListener stateListener;
     private int nextDeviceId;
 
+    // Some controllers (e.g. Flydigi Vader 5 Pro) enumerate in an
+    // unfinished state first: the product name is unreadable and
+    // openDevice() returns null even with permission granted. Wait for
+    // the device to settle before asking for permission or opening it.
+    private final HashMap<String, Integer> settleAttempts = new HashMap<>();
+    private final HashMap<String, Long> permissionRequestedAt = new HashMap<>();
+
     @Override
     public void reportControllerState(int controllerId, int buttonFlags, float leftStickX, float leftStickY,
                                       float rightStickX, float rightStickY, float leftTrigger, float rightTrigger) {
@@ -117,7 +124,11 @@ public class UsbDriverService extends Service implements UsbDriverListener {
                 }
 
                 boolean granted = intent.getBooleanExtra(
-                        UsbManager.EXTRA_PERMISSION_GRANTED, false);
+                        UsManager.EXTRA_PERMISSION_GRANTED, false);
+                if (device != null) {
+                    permissionRequestedAt.remove(
+                            device.getVendorId() + ":" + device.getProductId());
+                }
                 UsbLog.init(context);
                 UsbLog.log("permission result granted=" + granted + " device="
                         + (device != null ? device.getDeviceName() : "null"));
@@ -163,6 +174,38 @@ public class UsbDriverService extends Service implements UsbDriverListener {
         });
     }
 
+    // The permission result broadcast occasionally never arrives even
+    // after the user taps OK. Re-check after a delay and either proceed
+    // (permission actually granted) or ask once more.
+    private void schedulePermissionWatchdog(final UsbDevice device) {
+        final String key = device.getVendorId() + ":" + device.getProductId();
+        final long requestedAt = System.currentTimeMillis();
+        permissionRequestedAt.put(key, requestedAt);
+        new Handler(getMainLooper()).postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                Long current = permissionRequestedAt.get(key);
+                if (current == null || current != requestedAt) {
+                    return;
+                }
+                permissionRequestedAt.remove(key);
+                if (claimedDeviceNames.containsValue(device.getDeviceName())) {
+                    return;
+                }
+                for (UsbDevice candidate : usbManager.getDeviceList().values()) {
+                    if (candidate.getVendorId() == device.getVendorId()
+                            && candidate.getProductId() == device.getProductId()) {
+                        UsbLog.log("permission watchdog: hasPermission="
+                                + usbManager.hasPermission(candidate));
+                        handleUsbDeviceState(candidate);
+                        return;
+                    }
+                }
+                UsbLog.log("permission watchdog: device gone");
+            }
+        }, 10000);
+    }
+
     private void handleUsbDeviceState(UsbDevice device) {
         // Are we able to operate it?
 
@@ -176,7 +219,36 @@ public class UsbDriverService extends Service implements UsbDriverListener {
                 device.getProductName(), bindAllUsb, isRecognizedInputDevice(device),
                 shouldClaimDevice(device, bindAllUsb), usbManager.hasPermission(device)));
         Log.d("UsbDriverService", "shouldClaimDevice: " + shouldClaimDevice(device, bindAllUsb));
+        if (shouldClaimDevice(device, bindAllUsb)
+                && device.getProductName() == null
+                && !usbManager.hasPermission(device)) {
+            String key = device.getVendorId() + ":" + device.getProductId();
+            int attempt = settleAttempts.containsKey(key)
+                    ? settleAttempts.get(key) + 1 : 1;
+            if (attempt <= 10) {
+                settleAttempts.put(key, attempt);
+                UsbLog.log("waiting for device to settle, attempt " + attempt);
+                new Handler(getMainLooper()).postDelayed(new Runnable() {
+                    @Override
+                    public void run() {
+                        for (UsbDevice candidate : usbManager.getDeviceList().values()) {
+                            if (candidate.getVendorId() == device.getVendorId()
+                                    && candidate.getProductId() == device.getProductId()) {
+                                handleUsbDeviceState(candidate);
+                                return;
+                            }
+                        }
+                        UsbLog.log("device gone while waiting to settle");
+                        settleAttempts.remove(key);
+                    }
+                }, 1000);
+                return;
+            }
+            UsbLog.log("device still unsettled after " + attempt + " attempts, proceeding");
+            settleAttempts.remove(key);
+        }
         if (shouldClaimDevice(device, bindAllUsb)) {
+            settleAttempts.remove(device.getVendorId() + ":" + device.getProductId());
             // Do we have permission yet?
             if (!usbManager.hasPermission(device)) {
                 // Let's ask for permission
@@ -205,6 +277,7 @@ public class UsbDriverService extends Service implements UsbDriverListener {
 
                     UsbLog.log("requesting USB permission for " + device.getDeviceName());
                     usbManager.requestPermission(device, PendingIntent.getBroadcast(UsbDriverService.this, 0, i, intentFlags));
+                    schedulePermissionWatchdog(device);
                 } catch (SecurityException e) {
                     Log.d("UsbDriverService", "handleUsbDeviceState error：" + e);
                     if (stateListener != null) {
