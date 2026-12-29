@@ -18,10 +18,12 @@ import android.util.Log;
 import android.view.InputDevice;
 import android.widget.Toast;
 
+import com.xstreaming.ControllerSelection;
 import com.xstreaming.UsbRumbleManager;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.HashMap;
 
 public class UsbDriverService extends Service implements UsbDriverListener {
     private static final String ACTION_USB_PERMISSION =
@@ -33,6 +35,8 @@ public class UsbDriverService extends Service implements UsbDriverListener {
     private final UsbDriverBinder binder = new UsbDriverBinder();
 
     private final ArrayList<AbstractController> controllers = new ArrayList<>();
+    private final HashMap<Integer, String> claimedDeviceNames = new HashMap<>();
+    private final HashMap<Integer, String> selectionKeys = new HashMap<>();
 
     private UsbDriverListener listener;
     private UsbDriverStateListener stateListener;
@@ -52,6 +56,8 @@ public class UsbDriverService extends Service implements UsbDriverListener {
         Log.d("UsbDriverService", "deviceRemoved");
         // Remove the the controller from our list (if not removed already)
         controllers.remove(controller);
+        claimedDeviceNames.remove(controller.getControllerId());
+        ControllerSelection.unregisterUsbController(selectionKeys.remove(controller.getControllerId()));
 
         // Call through to the client's listener
         if (listener != null) {
@@ -136,6 +142,15 @@ public class UsbDriverService extends Service implements UsbDriverListener {
         }
     }
 
+    private void showToast(final String message) {
+        new Handler(getMainLooper()).post(new Runnable() {
+            @Override
+            public void run() {
+                Toast.makeText(UsbDriverService.this, message, Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
     private void handleUsbDeviceState(UsbDevice device) {
         // Are we able to operate it?
 
@@ -180,10 +195,19 @@ public class UsbDriverService extends Service implements UsbDriverListener {
                 return;
             }
 
+            // The attach broadcast and the initial enumeration can both
+            // land here for the same device; starting it twice would make
+            // the second attempt fail to claim the interfaces.
+            if (claimedDeviceNames.containsValue(device.getDeviceName())) {
+                Log.d("UsbDriverService", "Already claimed: " + device.getDeviceName());
+                return;
+            }
+
             // Open the device
             UsbDeviceConnection connection = usbManager.openDevice(device);
             if (connection == null) {
                 Log.d("UsbDriverService", "Unable to open USB device: "+device.getDeviceName());
+                showToast("USB controller open failed");
                 return;
             }
 
@@ -215,8 +239,13 @@ public class UsbDriverService extends Service implements UsbDriverListener {
                 return;
             }
 
+            controller.selectionKey = ControllerSelection.usbKey(
+                    device.getVendorId(), device.getProductId(), device.getProductName());
+
             // Start the controller
             if (!controller.start()) {
+                Log.d("UsbDriverService", "Controller start failed: " + controller.startError);
+                showToast("USB controller start failed: " + controller.startError);
                 connection.close();
                 return;
             }
@@ -224,6 +253,12 @@ public class UsbDriverService extends Service implements UsbDriverListener {
             // Add this controller to the list
             UsbRumbleManager.setHasValidUsbDevice(true);
             controllers.add(controller);
+            claimedDeviceNames.put(controller.getControllerId(), device.getDeviceName());
+            selectionKeys.put(controller.getControllerId(), controller.selectionKey);
+            ControllerSelection.registerUsbController(controller.selectionKey,
+                    device.getProductName() != null ? device.getProductName()
+                            : String.format("USB %04x:%04x", device.getVendorId(), device.getProductId()));
+            showToast("USB controller connected: " + device.getProductName());
         }
     }
 

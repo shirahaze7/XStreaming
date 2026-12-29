@@ -15,6 +15,12 @@ public abstract class AbstractController {
     protected short capabilities;
     protected byte type;
 
+    // Human-readable reason set when start() fails, for diagnostics.
+    public String startError;
+
+    // ControllerSelection key identifying this device, set by UsbDriverService.
+    public String selectionKey;
+
     public int getControllerId() {
         return deviceId;
     }

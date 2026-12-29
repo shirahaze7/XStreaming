@@ -735,6 +735,14 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             return;
         }
 
+        if (context instanceof UsbDeviceContext) {
+            AbstractController device = ((UsbDeviceContext) context).device;
+            if (device != null && !com.xstreaming.ControllerSelection.isAllowed(
+                    activityContext, device.selectionKey)) {
+                return;
+            }
+        }
+
 //        this.activityContext.xxx
 
         Vector2d leftStickVector = populateCachedVector(leftStickX, leftStickY);

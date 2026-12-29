@@ -17,6 +17,8 @@ public abstract class AbstractXboxController extends AbstractController {
 
     private Thread inputThread;
     private boolean stopped;
+    private int fastFailures;
+    private boolean loggedFirstRead;
 
     protected UsbEndpoint inEndpt, outEndpt;
 
@@ -66,7 +68,6 @@ public abstract class AbstractXboxController extends AbstractController {
                         // Read the next input state packet
                         long lastMillis = SystemClock.uptimeMillis();
                         res = connection.bulkTransfer(inEndpt, buffer, buffer.length, 3000);
-//                        Log.d("UsbDriverService AbstractXboxController.java", "bulkTransfer result:" + res);
 
                         // If we get a zero length response, treat it as an error
                         if (res == 0) {
@@ -74,9 +75,34 @@ public abstract class AbstractXboxController extends AbstractController {
                         }
 
                         if (res == -1 && SystemClock.uptimeMillis() - lastMillis < 1000) {
-                            Log.d("UsbDriverService AbstractXboxController.java", "Detected device I/O error");
-                            AbstractXboxController.this.stop();
-                            break;
+                            // A fast failure usually means the device is gone, but
+                            // some composite controllers (e.g. Flydigi Vader 5 Pro)
+                            // can fail the first reads while their other interfaces
+                            // settle. Only give up after repeated fast failures.
+                            fastFailures++;
+                            Log.d("UsbDriverService AbstractXboxController.java",
+                                    "Fast read failure " + fastFailures);
+                            if (fastFailures >= 10) {
+                                Log.d("UsbDriverService AbstractXboxController.java", "Detected device I/O error");
+                                AbstractXboxController.this.stop();
+                                break;
+                            }
+                            try {
+                                Thread.sleep(200);
+                            } catch (InterruptedException e) {
+                                return;
+                            }
+                        } else if (res > 0) {
+                            fastFailures = 0;
+                            if (!loggedFirstRead) {
+                                loggedFirstRead = true;
+                                StringBuilder hex = new StringBuilder();
+                                for (int i = 0; i < Math.min(res, 20); i++) {
+                                    hex.append(String.format("%02x ", buffer[i]));
+                                }
+                                Log.d("UsbDriverService AbstractXboxController.java",
+                                        "First read " + res + " bytes: " + hex);
+                            }
                         }
                     } while (res == -1 && !isInterrupted() && !stopped);
 
@@ -93,45 +119,74 @@ public abstract class AbstractXboxController extends AbstractController {
         };
     }
 
+    private String describeInterfaces() {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < device.getInterfaceCount(); i++) {
+            UsbInterface iface = device.getInterface(i);
+            sb.append(String.format(" if%d(class=%02x sub=%02x proto=%02x eps=%d)",
+                    i, iface.getInterfaceClass(), iface.getInterfaceSubclass(),
+                    iface.getInterfaceProtocol(), iface.getEndpointCount()));
+            for (int j = 0; j < iface.getEndpointCount(); j++) {
+                UsbEndpoint endpt = iface.getEndpoint(j);
+                sb.append(String.format(" [%02x %s type=%d]",
+                        endpt.getAddress(),
+                        endpt.getDirection() == UsbConstants.USB_DIR_IN ? "IN" : "OUT",
+                        endpt.getType()));
+            }
+        }
+        return sb.toString();
+    }
+
     public boolean start() {
-        // Force claim all interfaces
+        Log.d("UsbDriverService AbstractXboxController.java",
+                String.format("start vid=%04x pid=%04x%s",
+                        device.getVendorId(), device.getProductId(), describeInterfaces()));
+
+        // Claim every interface to kick the kernel driver off, but only
+        // interface 0 carries the input we read. Composite controllers
+        // (e.g. Flydigi Vader 5 Pro exposes 4 interfaces) may refuse to
+        // hand over an auxiliary interface; that must not stop input.
         for (int i = 0; i < device.getInterfaceCount(); i++) {
             UsbInterface iface = device.getInterface(i);
 
             if (!connection.claimInterface(iface, true)) {
-                Log.d("UsbDriverService AbstractXboxController.java", "Failed to claim interfaces");
-                return false;
+                Log.d("UsbDriverService AbstractXboxController.java",
+                        "Failed to claim interface " + i);
+                if (i == 0) {
+                    startError = "claim interface 0 failed";
+                    return false;
+                }
             }
         }
 
-        // Find the endpoints
+        // Find the endpoints on interface 0. If there are duplicates,
+        // the first IN/OUT pair wins instead of failing outright.
         UsbInterface iface = device.getInterface(0);
         for (int i = 0; i < iface.getEndpointCount(); i++) {
             UsbEndpoint endpt = iface.getEndpoint(i);
             if (endpt.getDirection() == UsbConstants.USB_DIR_IN) {
-                if (inEndpt != null) {
-                    Log.d("UsbDriverService AbstractXboxController.java", "Found duplicate IN endpoint");
-                    return false;
+                if (inEndpt == null) {
+                    inEndpt = endpt;
                 }
-                inEndpt = endpt;
             }
             else if (endpt.getDirection() == UsbConstants.USB_DIR_OUT) {
-                if (outEndpt != null) {
-                    Log.d("UsbDriverService AbstractXboxController.java", "Found duplicate OUT endpoint");
-                    return false;
+                if (outEndpt == null) {
+                    outEndpt = endpt;
                 }
-                outEndpt = endpt;
             }
         }
 
         // Make sure the required endpoints were present
         if (inEndpt == null || outEndpt == null) {
-            Log.d("UsbDriverService AbstractXboxController.java", "Missing required endpoin");
+            startError = "missing endpoint in=" + (inEndpt != null)
+                    + " out=" + (outEndpt != null) + describeInterfaces();
+            Log.d("UsbDriverService AbstractXboxController.java", startError);
             return false;
         }
 
         // Run the init function
         if (!doInit()) {
+            startError = "init failed";
             return false;
         }
 
