@@ -392,6 +392,13 @@ public class SdlGamepadManager extends ReactContextBaseJavaModule {
     }
 
     private static void sendEvent(String eventName, WritableMap params) {
+        // Drop input from controllers the user did not select.
+        if (params != null && params.hasKey("deviceId")) {
+            InputDevice device = InputDevice.getDevice(params.getInt("deviceId"));
+            if (!ControllerSelection.isInputDeviceAllowed(reactContext, device)) {
+                return;
+            }
+        }
         ReactApplicationContext context = reactContext;
         if (context == null || !context.hasActiveCatalystInstance()) {
             return;

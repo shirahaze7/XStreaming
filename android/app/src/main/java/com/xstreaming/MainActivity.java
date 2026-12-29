@@ -814,6 +814,16 @@ public class MainActivity extends ReactActivity implements UsbDriverService.UsbD
   }
 
   public void sendEvent(String eventName, WritableMap params) {
+    // Drop input from controllers the user did not select.
+    if (params != null && params.hasKey("deviceId")
+        && (eventName.equals("onGamepadKeyDown") || eventName.equals("onGamepadKeyUp")
+            || eventName.equals("onTrigger") || eventName.equals("onStickMove")
+            || eventName.equals("onDpadKeyDown") || eventName.equals("onDpadKeyUp"))) {
+      InputDevice device = InputDevice.getDevice(params.getInt("deviceId"));
+      if (!ControllerSelection.isInputDeviceAllowed(this, device)) {
+        return;
+      }
+    }
 //    ReactContext reactContext = (ReactContext) getApplicationContext();
     ReactContext reactContext = getReactInstanceManager().getCurrentReactContext();
 

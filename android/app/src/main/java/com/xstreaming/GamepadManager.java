@@ -25,6 +25,7 @@ import com.facebook.react.bridge.ReactApplicationContext;
 import com.facebook.react.bridge.ReactContextBaseJavaModule;
 import com.facebook.react.bridge.ReactMethod;
 import com.facebook.react.bridge.UiThreadUtil;
+import com.facebook.react.bridge.WritableArray;
 import com.facebook.react.bridge.WritableMap;
 import com.facebook.react.bridge.WritableNativeMap;
 import com.facebook.react.bridge.Arguments;
@@ -360,6 +361,48 @@ public class GamepadManager extends ReactContextBaseJavaModule {
             }
         } catch (Exception ignored) {}
         promise.resolve(false);
+    }
+
+    @ReactMethod
+    public void getConnectedControllers(Promise promise) {
+        try {
+            WritableMap result = Arguments.createMap();
+            result.putString("selected",
+                    ControllerSelection.getSelectedKey(reactContext));
+            WritableArray controllers = Arguments.createArray();
+
+            int[] ids = InputDevice.getDeviceIds();
+            for (int id : ids) {
+                InputDevice dev = InputDevice.getDevice(id);
+                if (dev == null || !isGameControllerDevice(dev)) {
+                    continue;
+                }
+                WritableMap entry = Arguments.createMap();
+                entry.putString("key", ControllerSelection.inputDeviceKey(dev));
+                entry.putString("label", dev.getName());
+                entry.putString("kind", "input");
+                controllers.pushMap(entry);
+            }
+
+            for (java.util.Map.Entry<String, String> usb
+                    : ControllerSelection.usbControllers()) {
+                WritableMap entry = Arguments.createMap();
+                entry.putString("key", usb.getKey());
+                entry.putString("label", usb.getValue());
+                entry.putString("kind", "usb");
+                controllers.pushMap(entry);
+            }
+
+            result.putArray("controllers", controllers);
+            promise.resolve(result);
+        } catch (Exception e) {
+            promise.reject("getConnectedControllers", e);
+        }
+    }
+
+    @ReactMethod
+    public void setSelectedController(String key) {
+        ControllerSelection.setSelectedKey(reactContext, key);
     }
 
     private int clampVibration(int value) {
