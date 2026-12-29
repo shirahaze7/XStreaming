@@ -303,6 +303,11 @@ export default {
     ControllerSelectMissing:
       'The selected controller is not connected right now. No input is accepted until it connects.',
     ControllerSelectRefresh: 'Refresh',
+    UsbLogTitle: 'USB controller log',
+    UsbLogDescription: 'Show the USB controller connection log',
+    UsbLogCopy: 'Copy',
+    UsbLogClear: 'Clear',
+    UsbLogEmpty: 'No log yet',
     GamepadTestDescription:
       'Test the current gamepad buttons, sticks, triggers, and rumble',
     GamepadKernelTitle: 'Current kernel',

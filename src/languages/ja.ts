@@ -270,6 +270,11 @@ export default {
     ControllerSelectMissing:
       '選択中のコントローラーは現在接続されていません。接続されるまで入力は受け付けられません。',
     ControllerSelectRefresh: '再読み込み',
+    UsbLogTitle: 'USBコントローラーログ',
+    UsbLogDescription: 'USBコントローラーの接続処理のログを表示します',
+    UsbLogCopy: 'コピー',
+    UsbLogClear: '消去',
+    UsbLogEmpty: 'ログはまだありません',
     GamepadTestDescription:
       '現在のゲームパッドのボタン、スティック、トリガー、振動をテストします',
     GamepadKernelTitle: '現在のカーネル',
