@@ -124,7 +124,7 @@ public class UsbDriverService extends Service implements UsbDriverListener {
                 }
 
                 boolean granted = intent.getBooleanExtra(
-                        UsManager.EXTRA_PERMISSION_GRANTED, false);
+                        UsbManager.EXTRA_PERMISSION_GRANTED, false);
                 if (device != null) {
                     permissionRequestedAt.remove(
                             device.getVendorId() + ":" + device.getProductId());
