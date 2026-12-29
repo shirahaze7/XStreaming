@@ -6,7 +6,7 @@ on:
       tag:
         description: Release tag
         required: true
-        default: v2.14.0-flydigi.3
+        default: v2.14.0-flydigi.4
 
 permissions:
   contents: write
