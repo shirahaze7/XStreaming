@@ -259,6 +259,17 @@ export default {
     Default: 'デフォルト',
     SDL: 'SDL',
     GamepadTestTitle: 'ゲームパッドテスト',
+    ControllerSelectTitle: '使用するコントローラー',
+    ControllerSelectDescription:
+      '接続中のコントローラーから、入力に使うものを選びます。選ばれていないコントローラーの入力は無視されます。',
+    ControllerSelectAuto: '自動',
+    ControllerSelectAutoDescription: '接続中のすべてのコントローラーを受け付けます',
+    ControllerSelectUsb: 'USB上書き接続',
+    ControllerSelectNative: 'Android標準接続',
+    ControllerSelectEmpty: '接続中のコントローラーはありません',
+    ControllerSelectMissing:
+      '選択中のコントローラーは現在接続されていません。接続されるまで入力は受け付けられません。',
+    ControllerSelectRefresh: '再読み込み',
     GamepadTestDescription:
       '現在のゲームパッドのボタン、スティック、トリガー、振動をテストします',
     GamepadKernelTitle: '現在のカーネル',

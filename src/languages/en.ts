@@ -292,6 +292,17 @@ export default {
     Default: 'Default',
     SDL: 'SDL',
     GamepadTestTitle: 'Gamepad test',
+    ControllerSelectTitle: 'Controller to use',
+    ControllerSelectDescription:
+      'Pick which connected controller sends input. Input from other controllers is ignored.',
+    ControllerSelectAuto: 'Automatic',
+    ControllerSelectAutoDescription: 'Accept input from every connected controller',
+    ControllerSelectUsb: 'USB override connection',
+    ControllerSelectNative: 'Android native connection',
+    ControllerSelectEmpty: 'No controllers are connected',
+    ControllerSelectMissing:
+      'The selected controller is not connected right now. No input is accepted until it connects.',
+    ControllerSelectRefresh: 'Refresh',
     GamepadTestDescription:
       'Test the current gamepad buttons, sticks, triggers, and rumble',
     GamepadKernelTitle: 'Current kernel',
