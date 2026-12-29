@@ -138,6 +138,8 @@ public abstract class AbstractXboxController extends AbstractController {
     }
 
     public boolean start() {
+        UsbLog.log(String.format("start vid=%04x pid=%04x%s",
+                device.getVendorId(), device.getProductId(), describeInterfaces()));
         Log.d("UsbDriverService AbstractXboxController.java",
                 String.format("start vid=%04x pid=%04x%s",
                         device.getVendorId(), device.getProductId(), describeInterfaces()));
@@ -149,7 +151,9 @@ public abstract class AbstractXboxController extends AbstractController {
         for (int i = 0; i < device.getInterfaceCount(); i++) {
             UsbInterface iface = device.getInterface(i);
 
-            if (!connection.claimInterface(iface, true)) {
+            boolean claimed = connection.claimInterface(iface, true);
+            UsbLog.log("claimInterface " + i + " result=" + claimed);
+            if (!claimed) {
                 Log.d("UsbDriverService AbstractXboxController.java",
                         "Failed to claim interface " + i);
                 if (i == 0) {

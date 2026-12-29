@@ -53,6 +53,7 @@ public class UsbDriverService extends Service implements UsbDriverListener {
 
     @Override
     public void deviceRemoved(AbstractController controller) {
+        UsbLog.log("deviceRemoved id=" + controller.getControllerId());
         Log.d("UsbDriverService", "deviceRemoved");
         // Remove the the controller from our list (if not removed already)
         controllers.remove(controller);
@@ -84,6 +85,12 @@ public class UsbDriverService extends Service implements UsbDriverListener {
             // Initial attachment broadcast
             if (action.equals(UsbManager.ACTION_USB_DEVICE_ATTACHED)) {
                 final UsbDevice device = intent.getParcelableExtra(UsbManager.EXTRA_DEVICE);
+                UsbLog.init(context);
+                if (device != null) {
+                    UsbLog.log(String.format("attached vid=%04x pid=%04x name=%s product=%s",
+                            device.getVendorId(), device.getProductId(),
+                            device.getDeviceName(), device.getProductName()));
+                }
 
                 // shouldClaimDevice() looks at the kernel's enumerated input
                 // devices to make its decision about whether to prompt to take
@@ -109,8 +116,13 @@ public class UsbDriverService extends Service implements UsbDriverListener {
                     stateListener.onUsbPermissionPromptCompleted();
                 }
 
+                boolean granted = intent.getBooleanExtra(
+                        UsbManager.EXTRA_PERMISSION_GRANTED, false);
+                UsbLog.init(context);
+                UsbLog.log("permission result granted=" + granted + " device="
+                        + (device != null ? device.getDeviceName() : "null"));
                 // If we got this far, we've already found we're able to handle this device
-                if (intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)) {
+                if (granted && device != null) {
                     handleUsbDeviceState(device);
                 }
             }
@@ -157,6 +169,12 @@ public class UsbDriverService extends Service implements UsbDriverListener {
         // Open usb gamepad
         boolean bindAllUsb = UsbRumbleManager.getBindUsbDevice();
 
+        UsbLog.init(this);
+        UsbLog.log(String.format(
+                "handle vid=%04x pid=%04x name=%s product=%s bindAll=%b recognized=%b shouldClaim=%b hasPermission=%b",
+                device.getVendorId(), device.getProductId(), device.getDeviceName(),
+                device.getProductName(), bindAllUsb, isRecognizedInputDevice(device),
+                shouldClaimDevice(device, bindAllUsb), usbManager.hasPermission(device)));
         Log.d("UsbDriverService", "shouldClaimDevice: " + shouldClaimDevice(device, bindAllUsb));
         if (shouldClaimDevice(device, bindAllUsb)) {
             // Do we have permission yet?
@@ -185,6 +203,7 @@ public class UsbDriverService extends Service implements UsbDriverListener {
                     Intent i = new Intent(ACTION_USB_PERMISSION);
                     i.setPackage(getPackageName());
 
+                    UsbLog.log("requesting USB permission for " + device.getDeviceName());
                     usbManager.requestPermission(device, PendingIntent.getBroadcast(UsbDriverService.this, 0, i, intentFlags));
                 } catch (SecurityException e) {
                     Log.d("UsbDriverService", "handleUsbDeviceState error：" + e);
@@ -203,11 +222,41 @@ public class UsbDriverService extends Service implements UsbDriverListener {
                 return;
             }
 
-            // Open the device
-            UsbDeviceConnection connection = usbManager.openDevice(device);
+            // Open the device. openDevice() can return null right after
+            // permission is granted when the device re-enumerates, so
+            // retry a few times with a freshly enumerated device object.
+            UsbDeviceConnection connection = null;
+            UsbDevice current = device;
+            for (int attempt = 1; attempt <= 6; attempt++) {
+                connection = usbManager.openDevice(current);
+                UsbLog.log("openDevice attempt " + attempt + " name="
+                        + current.getDeviceName() + " hasPermission="
+                        + usbManager.hasPermission(current) + " result="
+                        + (connection != null ? "ok" : "null"));
+                if (connection != null) {
+                    device = current;
+                    break;
+                }
+                if (attempt < 6) {
+                    try {
+                        Thread.sleep(700);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        break;
+                    }
+                    for (UsbDevice candidate : usbManager.getDeviceList().values()) {
+                        if (candidate.getVendorId() == device.getVendorId()
+                                && candidate.getProductId() == device.getProductId()) {
+                            current = candidate;
+                            break;
+                        }
+                    }
+                }
+            }
             if (connection == null) {
                 Log.d("UsbDriverService", "Unable to open USB device: "+device.getDeviceName());
-                showToast("USB controller open failed");
+                showToast("USB controller open failed (permission="
+                        + usbManager.hasPermission(current) + ")");
                 return;
             }
 
@@ -243,6 +292,7 @@ public class UsbDriverService extends Service implements UsbDriverListener {
                     device.getVendorId(), device.getProductId(), device.getProductName());
 
             // Start the controller
+            UsbLog.log("starting " + controller.getClass().getSimpleName());
             if (!controller.start()) {
                 Log.d("UsbDriverService", "Controller start failed: " + controller.startError);
                 showToast("USB controller start failed: " + controller.startError);
@@ -258,6 +308,7 @@ public class UsbDriverService extends Service implements UsbDriverListener {
             ControllerSelection.registerUsbController(controller.selectionKey,
                     device.getProductName() != null ? device.getProductName()
                             : String.format("USB %04x:%04x", device.getVendorId(), device.getProductId()));
+            UsbLog.log("USB controller connected: " + device.getProductName());
             showToast("USB controller connected: " + device.getProductName());
         }
     }
