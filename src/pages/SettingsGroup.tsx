@@ -211,6 +211,12 @@ function SettingsGroupScreen({navigation, route}) {
             onPress: () => navigation.navigate('ControllerSelect'),
           },
           {
+            id: 'usb_log',
+            title: t('UsbLogTitle'),
+            description: t('UsbLogDescription'),
+            onPress: () => navigation.navigate('UsbLog'),
+          },
+          {
             id: 'gamepad_test',
             title: t('GamepadTestTitle'),
             description: t('GamepadTestDescription'),
