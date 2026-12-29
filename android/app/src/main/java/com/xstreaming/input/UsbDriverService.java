@@ -227,13 +227,15 @@ public class UsbDriverService extends Service implements UsbDriverListener {
                     ? settleAttempts.get(key) + 1 : 1;
             if (attempt <= 10) {
                 settleAttempts.put(key, attempt);
+                final int vendorId = device.getVendorId();
+                final int productId = device.getProductId();
                 UsbLog.log("waiting for device to settle, attempt " + attempt);
                 new Handler(getMainLooper()).postDelayed(new Runnable() {
                     @Override
                     public void run() {
                         for (UsbDevice candidate : usbManager.getDeviceList().values()) {
-                            if (candidate.getVendorId() == device.getVendorId()
-                                    && candidate.getProductId() == device.getProductId()) {
+                            if (candidate.getVendorId() == vendorId
+                                    && candidate.getProductId() == productId) {
                                 handleUsbDeviceState(candidate);
                                 return;
                             }
