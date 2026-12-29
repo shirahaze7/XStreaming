@@ -10,9 +10,9 @@
 
 **English** | [中文](./README.zh_CN.md)
 
-> **Note:** This is a fork of [Geocld/XStreaming](https://github.com/Geocld/XStreaming). It adds the Flydigi vendor ID (`0x37d7`) to the supported USB Xbox 360-style controllers, so Flydigi controllers such as the Vader 5 Pro are recognized when connected via USB OTG. It also adds a GitHub Actions workflow that builds the Android prod release APK. For documentation and official releases, see the upstream repository.
+> **Note:** This is a fork of [Geocld/XStreaming](https://github.com/Geocld/XStreaming). It adds the Flydigi vendor ID (`0x37d7`) to the supported USB Xbox 360-style controllers, so Flydigi controllers such as the Vader 5 Pro are recognized when connected via USB OTG. It also adds a controller selection screen for choosing which connected controller sends input, and a GitHub Actions workflow that builds the Android prod release APK. For documentation and official releases, see the upstream repository.
 >
-> このリポジトリは Geocld/XStreaming のフォークです。Flydigi製コントローラー（Vader 5 Proなど）をUSB OTG接続で認識させるため、対応ベンダーIDに `0x37d7` を追加し、Android版APKをビルドするGitHub Actionsワークフローを追加しています。公式のドキュメントとリリースは本家リポジトリを参照してください。
+> このリポジトリは Geocld/XStreaming のフォークです。Flydigi製コントローラー（Vader 5 Proなど）をUSB OTG接続で認識させるため、対応ベンダーIDに `0x37d7` を追加し、接続中のコントローラーから使用するものを選べる画面と、Android版APKをビルドするGitHub Actionsワークフローを追加しています。公式のドキュメントとリリースは本家リポジトリを参照してください。
 
 ## Intro
 
