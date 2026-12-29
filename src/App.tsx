@@ -80,6 +80,7 @@ import Ds5SettingsScreen from './pages/Ds5Settings';
 import DeviceInfosScreen from './pages/DeviceInfos';
 import GamepadTestScreen from './pages/GamepadTest';
 import ControllerSelectScreen from './pages/ControllerSelect';
+import UsbLogScreen from './pages/UsbLog';
 import TransferScreen from './pages/Transfer';
 import ThanksScreen from './pages/Thanks';
 import HistoryScreen from './pages/History';
@@ -248,6 +249,7 @@ const Ds5SettingsBackgroundScreen = withPageBackground(Ds5SettingsScreen);
 const DeviceInfosBackgroundScreen = withPageBackground(DeviceInfosScreen);
 const GamepadTestBackgroundScreen = withPageBackground(GamepadTestScreen);
 const ControllerSelectBackgroundScreen = withPageBackground(ControllerSelectScreen);
+const UsbLogBackgroundScreen = withPageBackground(UsbLogScreen);
 const TransferBackgroundScreen = withPageBackground(TransferScreen);
 const ThanksBackgroundScreen = withPageBackground(ThanksScreen);
 const HistoryBackgroundScreen = withPageBackground(HistoryScreen);
@@ -684,6 +686,11 @@ function App() {
                   name="ControllerSelect"
                   component={ControllerSelectBackgroundScreen}
                   options={{title: t('ControllerSelectTitle')}}
+                />
+                <RootStack.Screen
+                  name="UsbLog"
+                  component={UsbLogBackgroundScreen}
+                  options={{title: t('UsbLogTitle')}}
                 />
                 <RootStack.Screen
                   name="GamepadTest"
