@@ -205,6 +205,12 @@ function SettingsGroupScreen({navigation, route}) {
         return [
           ...fromMetadata(gamepad),
           {
+            id: 'controller_select',
+            title: t('ControllerSelectTitle'),
+            description: t('ControllerSelectDescription'),
+            onPress: () => navigation.navigate('ControllerSelect'),
+          },
+          {
             id: 'gamepad_test',
             title: t('GamepadTestTitle'),
             description: t('GamepadTestDescription'),
